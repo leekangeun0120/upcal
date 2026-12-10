@@ -1,0 +1,14 @@
+name: 인스타 토큰 연장
+on:
+  schedule:
+    - cron: "3 1 1 * *"   # 매달 1일 - 장기 토큰(60일) 연장
+  workflow_dispatch:
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 토큰 연장
+        env: { IG_TOKEN: "${{ secrets.IG_TOKEN }}" }
+        run: |
+          [ -z "$IG_TOKEN" ] && echo "토큰 없음" && exit 0
+          curl -sf "https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=$IG_TOKEN" > /dev/null && echo "연장 완료"

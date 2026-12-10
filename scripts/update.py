@@ -1,0 +1,87 @@
+"""매일 블로그 RSS(+인스타 API 토큰이 있으면 인스타)를 읽어 data.json과 썸네일을 갱신한다."""
+import json, os, re, io, urllib.request, urllib.parse, xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
+from datetime import datetime, timezone, timedelta
+from PIL import Image
+
+BLOG_ID = "e76oz"
+KST = timezone(timedelta(hours=9))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(ROOT, "data.json")
+UA = {"User-Agent": "Mozilla/5.0 (upcal bot)"}
+
+def get(url):
+    url = urllib.parse.quote(url, safe=":/?&=%#+,;@~")
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+        return r.read()
+
+def save_thumb(url, name):
+    path = f"thumbs/{name}.jpg"
+    full = os.path.join(ROOT, path)
+    if os.path.exists(full):
+        return path
+    try:
+        im = Image.open(io.BytesIO(get(url))).convert("RGB")
+        w, h = im.size; s = min(w, h)
+        im = im.crop(((w-s)//2, (h-s)//2, (w-s)//2+s, (h-s)//2+s)).resize((240, 240), Image.LANCZOS)
+        im.save(full, "JPEG", quality=78)
+        return path
+    except Exception as e:
+        print("thumb fail", name, e)
+        return ""
+
+def load():
+    try:
+        return json.load(open(DATA, encoding="utf-8"))
+    except Exception:
+        return {"blog": [], "ig": []}
+
+def merge(old, new):
+    m = {p["link"]: p for p in old}
+    for p in new:
+        m[p["link"]] = {**m.get(p["link"], {}), **p}
+    return sorted(m.values(), key=lambda p: (p["date"], p.get("time", "")), reverse=True)
+
+def blog():
+    root = ET.fromstring(get(f"https://rss.blog.naver.com/{BLOG_ID}.xml"))
+    out = []
+    for it in root.iter("item"):
+        d = parsedate_to_datetime(it.findtext("pubDate")).astimezone(KST)
+        link = it.findtext("link").split("?")[0]
+        pid = link.rstrip("/").split("/")[-1]
+        m = re.search(r'src="([^"]+)"', it.findtext("description") or "")
+        th = save_thumb(m.group(1).split("?")[0] + "?type=s3", f"b{pid}") if m else ""
+        out.append({"src": "blog", "date": d.strftime("%Y-%m-%d"), "time": d.strftime("%H:%M"),
+                    "title": it.findtext("title"), "link": link, "thumb": th})
+    return out
+
+def ig():
+    tok = os.environ.get("IG_TOKEN")
+    if not tok:
+        print("IG_TOKEN 없음 - 인스타 건너뜀")
+        return None
+    fields = "id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp,like_count"
+    url = f"https://graph.instagram.com/me/media?fields={fields}&limit=50&access_token={tok}"
+    out, pages = [], 0
+    while url and pages < 10:
+        j = json.loads(get(url)); pages += 1
+        for m in j.get("data", []):
+            d = datetime.strptime(m["timestamp"], "%Y-%m-%dT%H:%M:%S%z").astimezone(KST)
+            src = m.get("thumbnail_url") or m.get("media_url")
+            out.append({"src": "ig", "date": d.strftime("%Y-%m-%d"), "time": d.strftime("%H:%M"),
+                        "title": (m.get("caption") or "").split("\n")[0][:60], "link": m["permalink"],
+                        "reel": m.get("media_product_type") == "REELS", "like": m.get("like_count"),
+                        "thumb": save_thumb(src, f"i{m['id']}") if src else ""})
+        url = j.get("paging", {}).get("next")
+    return out
+
+if __name__ == "__main__":
+    os.makedirs(os.path.join(ROOT, "thumbs"), exist_ok=True)
+    data = load()
+    data["blog"] = merge(data.get("blog", []), blog())
+    g = ig()
+    if g is not None:
+        data["ig"] = merge(data.get("ig", []), g)
+    data["updated"] = datetime.now(KST).strftime("%Y-%m-%d %H:%M")
+    json.dump(data, open(DATA, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    print("blog", len(data["blog"]), "ig", len(data.get("ig", [])))
