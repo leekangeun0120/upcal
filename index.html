@@ -36,6 +36,20 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--plan);outline-o
 .c .rl{position:absolute;left:5px;bottom:5px;font-size:10px;color:#fff;background:rgba(0,0,0,.55);border-radius:5px;padding:0 4px}
 .stats{color:var(--mute);font-size:15px;margin:4px 2px 18px;text-align:center}
 .stats b{color:var(--ink);font-weight:700}
+.streak{text-align:center;margin:-10px 0 16px;font-size:14px;color:var(--mute)}.streak b{color:#e5603a}
+.c .best{position:absolute;left:5px;top:5px;font-size:10px;font-weight:800;color:#fff;background:var(--ig);border-radius:5px;padding:1px 5px}
+.acts{display:flex;gap:8px;margin:18px 0 0}.acts button{flex:1;height:46px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-size:15px;font-weight:700}
+.acts button[aria-pressed=true]{border-color:var(--mint);background:var(--mintbg);color:var(--mint)}
+.year{margin-top:18px}.year[hidden]{display:none}
+.year h3{margin:0 0 4px;font-size:20px}.year .sub{margin:0 0 12px;font-size:13px;color:var(--mute)}
+.hm{display:grid;grid-template-columns:30px repeat(31,minmax(0,1fr));gap:2px;align-items:center}
+.hm .ml{font-size:12px;color:var(--mute);border:0;background:none;padding:0;text-align:left;height:14px}
+.hm i{display:block;aspect-ratio:1;border-radius:2px;background:#eef0f3}
+.hm i.b{background:var(--blog)}.hm i.g{background:var(--ig)}.hm i.bg{background:linear-gradient(135deg,var(--blog) 50%,var(--ig) 50%)}.hm i.x{background:transparent}
+.bars{margin-top:16px;display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:30px 1fr 44px;gap:8px;align-items:center;font-size:12px;color:var(--mute)}
+.bar .tr{display:flex;height:14px;border-radius:4px;overflow:hidden;background:#f2f3f5}.bar .tr span{display:block;height:100%}
+.bar .v{text-align:right;color:var(--ink);font-weight:600}
 </style>
 <div class="top">
   <button class="nav" id="prev" aria-label="이전 달">‹</button>
@@ -49,6 +63,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--plan);outline-o
 </div>
 <div class="kinds" id="kinds"><button class="kind" data-f="all" aria-pressed="true">전부</button><button class="kind" data-f="reel" aria-pressed="false">▶ 릴스만</button><button class="kind" data-f="post" aria-pressed="false">게시물만</button></div>
 <p class="stats" id="stats">불러오는 중…</p>
+<p class="streak" id="streak"></p>
 
 <style>
 .dow,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;margin:0 -14px}
@@ -78,6 +93,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--plan);outline-o
   <span><span class="dot" style="background:var(--blog)"></span>블로그</span>
   <span><span class="dot" style="background:var(--ig)"></span>인스타</span>
 </div>
+<div class="acts"><button id="saveimg" type="button">📷 이 달 이미지 저장</button><button id="yearbtn" type="button" aria-pressed="false">📅 1년 한눈에</button></div>
+<section class="year" id="year" hidden>
+  <h3 id="yt"></h3><p class="sub" id="ys"></p>
+  <div class="hm" id="hm"></div>
+  <div class="bars" id="bars"></div>
+</section>
 <p class="note" id="upd"></p>
 
 <style>
@@ -135,13 +156,21 @@ function render(){
   }
   $('grid').innerHTML=h;$('grid').classList.toggle('sq',tab==='blog');
   const isNow=Y===now.getFullYear()&&M===now.getMonth();
-  $('stats').innerHTML=`업로드 <b>${up}</b> · 올린 날 <b>${dd}</b>/${isNow?now.getDate():days}일${tab!=='blog'?` · 릴스 <b>${reels}</b>`:''}`;
+  const mp=`${Y}-${pad(M+1)}-`,mig=Object.entries(map).filter(([k])=>k.startsWith(mp)).flatMap(([k,ps])=>ps.filter(p=>p.src==='ig'));
+  const liked=mig.filter(p=>typeof p.like==='number');const avg=liked.length?Math.round(liked.reduce((a,p)=>a+p.like,0)/liked.length):null;
+  const best=liked.length>1?liked.reduce((a,p)=>p.like>a.like?p:a):null;
+  if(best){const c=$('grid').querySelector(`[data-k="${best.date}"]`);if(c&&c.classList.contains('has'))c.insertAdjacentHTML('beforeend','<span class="best">BEST</span>')}
+  const all=new Set(items().map(p=>p.date));let run=0,mx=0;for(let d=1;d<=days;d++){if(all.has(`${Y}-${pad(M+1)}-${pad(d)}`)){run++;mx=Math.max(mx,run)}else run=0}
+  let cur2=0;if(isNow){const t=new Date(now);if(!all.has(todayKey))t.setDate(t.getDate()-1);while(all.has(`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`)){cur2++;t.setDate(t.getDate()-1)}}
+  $('streak').innerHTML=(isNow?`🔥 지금 <b>${cur2}일</b> 연속 · `:'')+`이 달 최장 <b>${mx}일</b> 연속`;
+  $('stats').innerHTML=`업로드 <b>${up}</b> · 올린 날 <b>${dd}</b>/${isNow?now.getDate():days}일${tab!=='blog'?` · 릴스 <b>${reels}</b>`:''}${tab!=='blog'&&avg!==null?` · 평균 좋아요 <b>${avg}</b>`:''}`;
+  if(!$('year').hidden)renderYear();
   $('igmsg').innerHTML=(tab!=='blog'&&!D.ig.length)?'<div class="emptyig">인스타 게시물은 아직 연결 전이에요. 인스타 토큰을 넣으면 매일 밤 분홍 점으로 함께 채워져요.</div>':'';
 }
 function open(k){
   cur=k;const [y,m,d]=k.split('-').map(Number);const ps=byDay()[k]||[];
   $('sh-t').textContent=`${m}월 ${d}일`;
-  $('sh-list').innerHTML=ps.length?ps.map(p=>`<a class="post" href="${esc(p.link)}" target="_blank" rel="noopener">${p.thumb?`<img src="${esc(p.thumb)}" alt="">`:'<img alt="">'}<div><div class="t">${esc(p.title||'(제목 없음)')}</div><div class="m">${p.src==='ig'?(p.reel?'인스타 릴스':'인스타 게시물'):'블로그'} · ${esc(p.time||'')}</div></div></a>`).join(''):'<p class="m" style="color:var(--mute);margin:0 0 4px">아직 올린 게 없는 날이에요.</p>';
+  $('sh-list').innerHTML=ps.length?ps.map(p=>`<a class="post" href="${esc(p.link)}" target="_blank" rel="noopener">${p.thumb?`<img src="${esc(p.thumb)}" alt="">`:'<img alt="">'}<div><div class="t">${esc(p.title||'(제목 없음)')}</div><div class="m">${p.src==='ig'?(p.reel?'인스타 릴스':'인스타 게시물'):'블로그'} · ${esc(p.time||'')}${typeof p.like==='number'?` · ♥ ${p.like}`:''}</div></div></a>`).join(''):'<p class="m" style="color:var(--mute);margin:0 0 4px">아직 올린 게 없는 날이에요.</p>';
   $('sheet').classList.add('on');
 }
 $('grid').addEventListener('click',e=>{const b=e.target.closest('.c');if(b&&b.dataset.k)open(b.dataset.k)});
@@ -152,6 +181,42 @@ $('prev').onclick=()=>{M--;if(M<0){M=11;Y--}render()};
 $('next').onclick=()=>{M++;if(M>11){M=0;Y++}render()};
 $('kinds').addEventListener('click',e=>{const b=e.target.closest('.kind');if(!b)return;kf=b.dataset.f;render()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;tab=b.dataset.k;try{localStorage.setItem('cc-tab',tab)}catch(x){}render()});
+function renderYear(){
+  const bl=new Map(),ig=new Map(),cnt=Array.from({length:12},()=>[0,0]);
+  for(const p of items()){if(+p.date.slice(0,4)!==Y)continue;const m=+p.date.slice(5,7)-1;const mp=p.src==='ig'?ig:bl;mp.set(p.date,(mp.get(p.date)||0)+1);cnt[m][p.src==='ig'?1:0]++}
+  let h='',days=0;
+  for(let m=0;m<12;m++){h+=`<button class="ml" data-m="${m}" aria-label="${m+1}월로 이동">${m+1}월</button>`;const dim=new Date(Y,m+1,0).getDate();
+    for(let d=1;d<=31;d++){if(d>dim){h+='<i class="x"></i>';continue}const k=`${Y}-${pad(m+1)}-${pad(d)}`,b=bl.has(k),g=ig.has(k);if(b||g)days++;h+=`<i class="${b&&g?'bg':b?'b':g?'g':''}" title="${m+1}월 ${d}일"></i>`}}
+  $('hm').innerHTML=h;
+  const tot=cnt.reduce((a,c)=>a+c[0]+c[1],0),mxc=Math.max(1,...cnt.map(c=>c[0]+c[1]));
+  $('yt').textContent=`${Y}년 한눈에`;$('ys').textContent=`올린 날 ${days}일 · 업로드 ${tot}개 · 월 이름을 누르면 그 달로 가요`;
+  $('bars').innerHTML=cnt.map((c,m)=>`<div class="bar"><span>${m+1}월</span><div class="tr"><span style="width:${c[0]/mxc*100}%;background:var(--blog)"></span><span style="width:${c[1]/mxc*100}%;background:var(--ig)"></span></div><span class="v">${c[0]+c[1]}</span></div>`).join('');
+}
+$('yearbtn').onclick=()=>{const y=$('year');y.hidden=!y.hidden;$('yearbtn').setAttribute('aria-pressed',!y.hidden);if(!y.hidden){renderYear();y.scrollIntoView({behavior:'smooth',block:'start'})}};
+$('hm').addEventListener('click',e=>{const b=e.target.closest('.ml');if(!b)return;M=+b.dataset.m;render();window.scrollTo({top:0,behavior:'smooth'})});
+$('saveimg').onclick=async()=>{
+  const btn=$('saveimg');btn.disabled=true;btn.textContent='만드는 중…';
+  try{
+    const g=$('grid'),gr=g.getBoundingClientRect(),W=1080,sc=W/gr.width,HD=300,DW=70;
+    const H=Math.round(HD+DW+gr.height*sc+60);const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+    x.fillStyle='#fff';x.fillRect(0,0,W,H);x.textAlign='center';x.textBaseline='middle';
+    const F=(w,s)=>`${w} ${s}px Pretendard, "Apple SD Gothic Neo", sans-serif`;
+    x.fillStyle='#17181b';x.font=F(800,84);x.fillText(`${Y}년 ${M+1}월`,W/2,110);
+    x.fillStyle='#8a8d94';x.font=F(500,36);x.fillText($('stats').textContent,W/2,200);x.fillText($('streak').textContent,W/2,252);
+    ['일','월','화','수','목','금','토'].forEach((t,i)=>{x.fillStyle=i===0?'#e5484d':i===6?'#3b6fe0':'#8a8d94';x.font=F(500,34);x.fillText(t,(i+.5)*W/7,HD+DW/2)});
+    const top=HD+DW;
+    for(const c of g.children){if(c.classList.contains('e'))continue;const r=c.getBoundingClientRect(),cx=(r.left-gr.left)*sc,cy=top+(r.top-gr.top)*sc,cw=r.width*sc,ch=r.height*sc;
+      const im=c.querySelector('img'),n=c.dataset.k?+c.dataset.k.slice(8):'';
+      if(im&&im.complete&&im.naturalWidth){let dy=cy,dh=ch;if(c.classList.contains('bl')){dh=cw;dy=cy+(ch-cw)/2}
+        const s2=Math.max(cw/im.naturalWidth,dh/im.naturalHeight),sw=cw/s2,sh=dh/s2;x.drawImage(im,(im.naturalWidth-sw)/2,(im.naturalHeight-sh)/2,sw,sh,cx,dy,cw,dh);
+        x.font=F(700,Math.round(cw*.34));x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=10;x.fillStyle='#fff';x.fillText(n,cx+cw/2,cy+ch/2);x.shadowBlur=0}
+      else{x.font=F(500,Math.round(cw*.3));x.fillStyle=c.classList.contains('sun')?'#c2304a':c.classList.contains('sat')?'#3b55b8':'#17181b';x.fillText(n,cx+cw/2,cy+ch/2)}}
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));const name=`업로드달력_${Y}-${pad(M+1)}.png`;const file=new File([blob],name,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]}).catch(()=>{})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+  }catch(err){alert('이미지를 만들지 못했어요.')}
+  btn.disabled=false;btn.textContent='📷 이 달 이미지 저장';
+};
 render();
 fetch('data.json').then(r=>r.json()).then(j=>{D.blog=j.blog||[];D.ig=j.ig||[];$('upd').textContent=`마지막 업데이트 ${j.updated} · 블로그 글 ${D.blog.length}개${D.ig.length?` · 인스타 ${D.ig.length}개`:''}`;render()}).catch(()=>{$('stats').textContent='데이터를 불러오지 못했어요.'});
 }
