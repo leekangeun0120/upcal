@@ -5,6 +5,7 @@ from datetime import datetime, timezone, timedelta
 from PIL import Image
 
 BLOG_ID = "e76oz"
+IG_USER_ID = "17841409320406514"  # 인스타 e76oz
 KST = timezone(timedelta(hours=9))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data.json")
@@ -61,7 +62,10 @@ def ig():
         print("IG_TOKEN 없음 - 인스타 건너뜀")
         return None
     fields = "id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp,like_count"
-    url = f"https://graph.instagram.com/me/media?fields={fields}&limit=50&access_token={tok}"
+    if tok.startswith("IG"):  # 인스타 로그인 토큰
+        url = f"https://graph.instagram.com/me/media?fields={fields}&limit=50&access_token={tok}"
+    else:  # 통합 로그인(페이스북 비즈니스) 토큰
+        url = f"https://graph.facebook.com/v21.0/{IG_USER_ID}/media?fields={fields}&limit=50&access_token={tok}"
     out, pages = [], 0
     while url and pages < 10:
         j = json.loads(get(url)); pages += 1

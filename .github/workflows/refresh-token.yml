@@ -11,4 +11,5 @@ jobs:
         env: { IG_TOKEN: "${{ secrets.IG_TOKEN }}" }
         run: |
           [ -z "$IG_TOKEN" ] && echo "토큰 없음" && exit 0
+          case "$IG_TOKEN" in IG*) ;; *) echo "만료 없는 토큰이라 연장 필요 없음"; exit 0;; esac
           curl -sf "https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=$IG_TOKEN" > /dev/null && echo "연장 완료"
