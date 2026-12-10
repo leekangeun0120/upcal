@@ -32,6 +32,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--plan);outline-o
 .tab{flex:none;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:15px;font-weight:600}
 .tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.kinds{display:flex;gap:6px;margin:0 0 8px}.kinds[hidden]{display:none}.kind{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-size:14px}.kind[aria-pressed=true]{border-color:var(--ig);color:var(--ig);background:color-mix(in srgb,var(--ig) 10%,transparent);font-weight:700}
+.c .rl{position:absolute;left:3px;bottom:3px;font-size:10px;color:#fff;background:rgba(0,0,0,.55);border-radius:5px;padding:0 4px}
 .stats{color:var(--mute);font-size:14px;margin:4px 2px 14px}
 .stats b{color:var(--ink);font-weight:700}
 </style>
@@ -45,6 +47,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--plan);outline-o
   <button class="tab" data-k="ig" aria-pressed="false"><span class="dot" style="background:var(--ig)"></span>인스타 @e76oz</button>
   <button class="tab" data-k="blog" aria-pressed="false"><span class="dot" style="background:var(--blog)"></span>블로그</button>
 </div>
+<div class="kinds" id="kinds"><button class="kind" data-f="all" aria-pressed="true">전부</button><button class="kind" data-f="reel" aria-pressed="false">▶ 릴스만</button><button class="kind" data-f="post" aria-pressed="false">게시물만</button></div>
 <p class="stats" id="stats">불러오는 중…</p>
 
 <style>
@@ -111,14 +114,16 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=new Date();const pad=n=>String(n).padStart(2,'0');
 const todayKey=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
-let Y=now.getFullYear(),M=now.getMonth(),tab='all',D={blog:[],ig:[]},plans={},cur=null;
+let kf='all',Y=now.getFullYear(),M=now.getMonth(),tab='all',D={blog:[],ig:[]},plans={},cur=null;
 try{plans=JSON.parse(localStorage.getItem('cc-plans')||'{}')}catch(e){}
 try{tab=localStorage.getItem('cc-tab')||'all'}catch(e){}
 const save=()=>{try{localStorage.setItem('cc-plans',JSON.stringify(plans))}catch(e){}};
-const items=()=>tab==='all'?[...D.blog,...D.ig]:(D[tab]||[]);
+const igf=()=>D.ig.filter(p=>kf==='all'||(kf==='reel'?p.reel:!p.reel));
+const items=()=>tab==='all'?[...D.blog,...igf()]:tab==='ig'?igf():D.blog;
 function byDay(){const m={};for(const p of items()){(m[p.date]??=[]).push(p)}for(const k in m)m[k].sort((a,b)=>(b.time||'').localeCompare(a.time||''));return m}
 function render(){
   $('ttl').textContent=`${Y}년 ${M+1}월`;
+  $('kinds').hidden=tab==='blog';for(const b of document.querySelectorAll('.kind'))b.setAttribute('aria-pressed',b.dataset.f===kf);
   for(const b of document.querySelectorAll('.tab'))b.setAttribute('aria-pressed',b.dataset.k===tab);
   const map=byDay(),first=new Date(Y,M,1).getDay(),days=new Date(Y,M+1,0).getDate();
   let h='',up=0,dd=0,reels=0;
@@ -127,14 +132,14 @@ function render(){
     const k=`${Y}-${pad(M+1)}-${pad(d)}`,ps=map[k]||[],pl=plans[k]||[];
     let cls='c',inner='';
     if(ps.length){up+=ps.length;dd++;reels+=ps.filter(p=>p.reel).length;const p=ps[0];
-      cls+=' has';inner=`${p.thumb?`<img src="${esc(p.thumb)}" alt="">`:''}<span class="n">${d}</span>${tab==='all'?`<span class="src" style="background:var(--${p.src==='ig'?'ig':'blog'})"></span>`:''}${ps.length>1?`<span class="more">+${ps.length-1}</span>`:''}`}
+      cls+=' has';inner=`${p.thumb?`<img src="${esc(p.thumb)}" alt="">`:''}<span class="n">${d}</span>${tab==='all'?`<span class="src" style="background:var(--${p.src==='ig'?'ig':'blog'})"></span>`:''}${p.reel?'<span class="rl">▶</span>':''}${ps.length>1?`<span class="more">+${ps.length-1}</span>`:''}`}
     else{inner=d;cls+=k<todayKey?' past':' empty';if(pl.length)cls+=' plan'}
     if(k===todayKey)cls+=' today';
     h+=`<button class="${cls}" data-k="${k}" style="animation-delay:${d*12}ms" aria-label="${M+1}월 ${d}일${ps.length?` 업로드 ${ps.length}개`:''}${pl.length?` 계획 ${pl.length}개`:''}">${inner}</button>`;
   }
   $('grid').innerHTML=h;
   const isNow=Y===now.getFullYear()&&M===now.getMonth();
-  $('stats').innerHTML=`업로드 <b>${up}</b> · 올린 날 <b>${dd}</b>/${isNow?now.getDate():days}일${tab!=='blog'&&reels?` · 릴스 <b>${reels}</b>`:''}`;
+  $('stats').innerHTML=`업로드 <b>${up}</b> · 올린 날 <b>${dd}</b>/${isNow?now.getDate():days}일${tab!=='blog'?` · 릴스 <b>${reels}</b>`:''}`;
   $('igmsg').innerHTML=(tab!=='blog'&&!D.ig.length)?'<div class="emptyig">인스타 게시물은 아직 연결 전이에요. 인스타 토큰을 넣으면 매일 밤 분홍 점으로 함께 채워져요.</div>':'';
 }
 function open(k){
@@ -152,6 +157,7 @@ $('sh-x').onclick=close;$('sheet').addEventListener('click',e=>{if(e.target.id==
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if($('sheet').classList.contains('on'))return;if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
 $('prev').onclick=()=>{M--;if(M<0){M=11;Y--}render()};
 $('next').onclick=()=>{M++;if(M>11){M=0;Y++}render()};
+$('kinds').addEventListener('click',e=>{const b=e.target.closest('.kind');if(!b)return;kf=b.dataset.f;render()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;tab=b.dataset.k;try{localStorage.setItem('cc-tab',tab)}catch(x){}render()});
 render();
 fetch('data.json').then(r=>r.json()).then(j=>{D.blog=j.blog||[];D.ig=j.ig||[];$('upd').textContent=`마지막 업데이트 ${j.updated} · 블로그 글 ${D.blog.length}개${D.ig.length?` · 인스타 ${D.ig.length}개`:''}`;render()}).catch(()=>{$('stats').textContent='데이터를 불러오지 못했어요.'});
