@@ -17,15 +17,20 @@ def get(url):
         return r.read()
 
 def save_thumb(url, name):
-    path = f"thumbs/{name}.jpg"
+    path = f"thumbs2/{name}.jpg"
     full = os.path.join(ROOT, path)
     if os.path.exists(full):
         return path
     try:
         im = Image.open(io.BytesIO(get(url))).convert("RGB")
-        w, h = im.size; s = min(w, h)
-        im = im.crop(((w-s)//2, (h-s)//2, (w-s)//2+s, (h-s)//2+s)).resize((240, 240), Image.LANCZOS)
-        im.save(full, "JPEG", quality=78)
+        w, h = im.size
+        tw = 360  # 세로로 긴 칸(3:5)에 맞춰 가운데를 잘라 저장
+        th = int(tw * 5 / 3)
+        sc = max(tw / w, th / h)
+        im = im.resize((max(tw, round(w * sc)), max(th, round(h * sc))), Image.LANCZOS)
+        W, H = im.size
+        im = im.crop(((W - tw) // 2, (H - th) // 2, (W - tw) // 2 + tw, (H - th) // 2 + th))
+        im.save(full, "JPEG", quality=80)
         return path
     except Exception as e:
         print("thumb fail", name, e)
@@ -51,7 +56,7 @@ def blog():
         link = it.findtext("link").split("?")[0]
         pid = link.rstrip("/").split("/")[-1]
         m = re.search(r'src="([^"]+)"', it.findtext("description") or "")
-        th = save_thumb(m.group(1).split("?")[0] + "?type=s3", f"b{pid}") if m else ""
+        th = save_thumb(m.group(1).split("?")[0] + "?type=w2", f"b{pid}") if m else ""
         out.append({"src": "blog", "date": d.strftime("%Y-%m-%d"), "time": d.strftime("%H:%M"),
                     "title": it.findtext("title"), "link": link, "thumb": th})
     return out
@@ -80,7 +85,7 @@ def ig():
     return out
 
 if __name__ == "__main__":
-    os.makedirs(os.path.join(ROOT, "thumbs"), exist_ok=True)
+    os.makedirs(os.path.join(ROOT, "thumbs2"), exist_ok=True)
     data = load()
     data["blog"] = merge(data.get("blog", []), blog())
     try:

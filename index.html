@@ -12,7 +12,7 @@
    PICTURE: 썸네일로 채워진 달력 격자 자체
    COLOUR/TYPE: 흰 바탕·먹색, 블로그 초록, 인스타 분홍 / Pretendard
    LAYOUT: 한 열, 폰 우선, 최대 560px */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--ink:light-dark(#17181b,#f1f1f3);--mute:light-dark(#8a8d94,#8b8f98);--line:light-dark(#ececef,#26282d);--soft:light-dark(#f5f6f8,#1b1d21);--blog:#03b15a;--ig:#e1306c;--plan:light-dark(#2f6bff,#7ea2ff)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f6,#111214);--card:light-dark(#fff,#1b1d21);--mint:#2f6b55;--mintbg:light-dark(#edf6f1,#16261f);--ink:light-dark(#17181b,#f1f1f3);--mute:light-dark(#8a8d94,#8b8f98);--line:light-dark(#ececef,#26282d);--soft:light-dark(#f5f6f8,#1b1d21);--blog:#03b15a;--ig:#e1306c;--plan:light-dark(#2f6bff,#7ea2ff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
@@ -25,16 +25,17 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--plan);outline-o
 <body>
 <div class="wrap">
 <style>
-.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.top h1{margin:0;font-size:34px;line-height:1.05;letter-spacing:-.02em;font-weight:800}
-.nav{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg);font-size:20px}
-.tabs{display:flex;gap:6px;margin:16px 0 8px;overflow-x:auto}
-.tab{flex:none;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:15px;font-weight:600}
+.top{display:flex;align-items:center;justify-content:center;gap:clamp(14px,5vw,28px)}
+.top h1{margin:0;font-size:clamp(28px,7.5vw,38px);line-height:1.05;letter-spacing:-.02em;font-weight:800}
+.nav{width:52px;height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-size:22px;color:var(--mute)}.nav#next{border-color:var(--mint);background:var(--mintbg);color:var(--mint)}
+.addplan{display:block;width:100%;height:54px;margin:14px 0 4px;border-radius:16px;border:2px solid var(--mint);background:var(--mintbg);color:var(--mint);font-size:18px;font-weight:800}
+.tabs{display:flex;gap:8px;margin:14px 0 10px;overflow-x:auto;justify-content:center}
+.tab{flex:none;height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-size:15px;font-weight:600}
 .tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
-.kinds{display:flex;gap:6px;margin:0 0 8px}.kinds[hidden]{display:none}.kind{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-size:14px}.kind[aria-pressed=true]{border-color:var(--ig);color:var(--ig);background:color-mix(in srgb,var(--ig) 10%,transparent);font-weight:700}
-.c .rl{position:absolute;left:3px;bottom:3px;font-size:10px;color:#fff;background:rgba(0,0,0,.55);border-radius:5px;padding:0 4px}
-.stats{color:var(--mute);font-size:14px;margin:4px 2px 14px}
+.kinds{display:flex;gap:6px;margin:0 0 8px;justify-content:center}.kinds[hidden]{display:none}.kind{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-size:14px}.kind[aria-pressed=true]{border-color:var(--ig);color:var(--ig);background:color-mix(in srgb,var(--ig) 10%,transparent);font-weight:700}
+.c .rl{position:absolute;left:5px;bottom:5px;font-size:10px;color:#fff;background:rgba(0,0,0,.55);border-radius:5px;padding:0 4px}
+.stats{color:var(--mute);font-size:15px;margin:4px 2px 18px;text-align:center}
 .stats b{color:var(--ink);font-weight:700}
 </style>
 <div class="top">
@@ -42,6 +43,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--plan);outline-o
   <h1 id="ttl">2026년 12월</h1>
   <button class="nav" id="next" aria-label="다음 달">›</button>
 </div>
+<button class="addplan" id="addplan">+ 업로드 계획 추가</button>
 <div class="tabs" id="tabs">
   <button class="tab" data-k="all" aria-pressed="true">전체</button>
   <button class="tab" data-k="ig" aria-pressed="false"><span class="dot" style="background:var(--ig)"></span>인스타 @e76oz</button>
@@ -51,19 +53,20 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--plan);outline-o
 <p class="stats" id="stats">불러오는 중…</p>
 
 <style>
-.dow,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.dow span{text-align:center;font-size:13px;color:var(--mute);padding-bottom:6px}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;margin:0 -14px}
+.dow span{text-align:center;font-size:clamp(15px,4.2vw,20px);font-weight:500;color:var(--mute);padding-bottom:14px}
 .dow span:first-child{color:#e5484d}.dow span:last-child{color:#3b6fe0}
-.c{position:relative;aspect-ratio:1;border:0;border-radius:10px;background:transparent;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600}
+.c{position:relative;aspect-ratio:3/5;border:0;border-radius:0;background:transparent;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:clamp(18px,5.4vw,30px);font-weight:500;color:var(--ink)}
+.c.sun{color:#c2304a}.c.sat{color:#3b55b8}
 .c.e{visibility:hidden}
-.c.empty{color:var(--ink)}.c.past{color:var(--mute);background:var(--soft)}
-.c.today{box-shadow:inset 0 0 0 2px var(--ink)}
+
+.c.today:not(.has){box-shadow:inset 0 0 0 2px var(--mint)}
 .c img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .c.has{animation:pop .35s ease both}
-@keyframes pop{from{transform:scale(.85);opacity:0}}
-.c .n{position:absolute;left:4px;top:3px;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
-.c .more{position:absolute;right:3px;bottom:3px;font-size:10px;font-weight:700;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;padding:0 4px}
-.c .src{position:absolute;right:4px;top:4px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1.5px #fff}
+@keyframes pop{from{opacity:0}}
+.c .n{position:relative;font-weight:700;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.65),0 0 2px rgba(0,0,0,.5)}
+.c .more{position:absolute;right:6px;bottom:6px;font-size:13px!important;background:none!important;text-shadow:0 1px 4px rgba(0,0,0,.7);font-size:10px;font-weight:700;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;padding:0 4px}
+.c .src{position:absolute;right:5px;top:5px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1.5px #fff}
 .c.plan{box-shadow:inset 0 0 0 1.5px var(--plan);background:color-mix(in srgb,var(--plan) 8%,transparent)}
 .c.plan::after{content:"";position:absolute;bottom:6px;left:50%;width:14px;height:3px;margin-left:-7px;border-radius:2px;background:var(--plan)}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin:14px 2px 0}
@@ -76,7 +79,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--plan);outline-o
 <div class="legend">
   <span><span class="dot" style="background:var(--blog)"></span>블로그</span>
   <span><span class="dot" style="background:var(--ig)"></span>인스타</span>
-  <span><span class="dot" style="background:var(--plan)"></span>업로드 계획 (빈 날 눌러서 추가)</span>
+  <span><span class="dot" style="background:var(--plan)"></span>업로드 계획</span>
 </div>
 <p class="note" id="upd"></p>
 
@@ -133,7 +136,8 @@ function render(){
     let cls='c',inner='';
     if(ps.length){up+=ps.length;dd++;reels+=ps.filter(p=>p.reel).length;const p=ps[0];
       cls+=' has';inner=`${p.thumb?`<img src="${esc(p.thumb)}" alt="">`:''}<span class="n">${d}</span>${tab==='all'?`<span class="src" style="background:var(--${p.src==='ig'?'ig':'blog'})"></span>`:''}${p.reel?'<span class="rl">▶</span>':''}${ps.length>1?`<span class="more">+${ps.length-1}</span>`:''}`}
-    else{inner=d;cls+=k<todayKey?' past':' empty';if(pl.length)cls+=' plan'}
+    else{inner=d;if(pl.length)cls+=' plan'}
+    const wd=(first+d-1)%7;if(!ps.length)cls+=wd===0?' sun':wd===6?' sat':'';
     if(k===todayKey)cls+=' today';
     h+=`<button class="${cls}" data-k="${k}" style="animation-delay:${d*12}ms" aria-label="${M+1}월 ${d}일${ps.length?` 업로드 ${ps.length}개`:''}${pl.length?` 계획 ${pl.length}개`:''}">${inner}</button>`;
   }
@@ -155,6 +159,7 @@ $('sh-form').addEventListener('submit',e=>{e.preventDefault();const v=$('sh-in')
 const close=()=>$('sheet').classList.remove('on');
 $('sh-x').onclick=close;$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if($('sheet').classList.contains('on'))return;if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
+$('addplan').onclick=()=>open(todayKey);
 $('prev').onclick=()=>{M--;if(M<0){M=11;Y--}render()};
 $('next').onclick=()=>{M++;if(M>11){M=0;Y++}render()};
 $('kinds').addEventListener('click',e=>{const b=e.target.closest('.kind');if(!b)return;kf=b.dataset.f;render()});
