@@ -16,7 +16,7 @@ def get(url):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
         return r.read()
 
-def save_thumb(url, name):
+def save_thumb(url, name, ratio=5/3):
     path = f"thumbs2/{name}.jpg"
     full = os.path.join(ROOT, path)
     if os.path.exists(full):
@@ -25,7 +25,7 @@ def save_thumb(url, name):
         im = Image.open(io.BytesIO(get(url))).convert("RGB")
         w, h = im.size
         tw = 360  # 세로로 긴 칸(3:5)에 맞춰 가운데를 잘라 저장
-        th = int(tw * 5 / 3)
+        th = int(tw * ratio)
         sc = max(tw / w, th / h)
         im = im.resize((max(tw, round(w * sc)), max(th, round(h * sc))), Image.LANCZOS)
         W, H = im.size
@@ -56,7 +56,7 @@ def blog():
         link = it.findtext("link").split("?")[0]
         pid = link.rstrip("/").split("/")[-1]
         m = re.search(r'src="([^"]+)"', it.findtext("description") or "")
-        th = save_thumb(m.group(1).split("?")[0] + "?type=w2", f"b{pid}") if m else ""
+        th = save_thumb(m.group(1).split("?")[0] + "?type=w2", f"bq{pid}", ratio=1) if m else ""
         out.append({"src": "blog", "date": d.strftime("%Y-%m-%d"), "time": d.strftime("%H:%M"),
                     "title": it.findtext("title"), "link": link, "thumb": th})
     return out

@@ -57,6 +57,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--plan);outline-o
 .dow span{text-align:center;font-size:clamp(15px,4.2vw,20px);font-weight:500;color:var(--mute);padding-bottom:14px}
 .dow span:first-child{color:#e5484d}.dow span:last-child{color:#3b6fe0}
 .c{position:relative;aspect-ratio:3/5;border:0;border-radius:0;background:transparent;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:clamp(18px,5.4vw,30px);font-weight:500;color:var(--ink)}
+.grid.sq .c{aspect-ratio:1}
+.c.bl img{top:50%;bottom:auto;height:auto;aspect-ratio:1;transform:translateY(-50%)}
 .c.sun{color:#c2304a}.c.sat{color:#3b55b8}
 .c.e{visibility:hidden}
 
@@ -135,13 +137,13 @@ function render(){
     const k=`${Y}-${pad(M+1)}-${pad(d)}`,ps=map[k]||[],pl=plans[k]||[];
     let cls='c',inner='';
     if(ps.length){up+=ps.length;dd++;reels+=ps.filter(p=>p.reel).length;const p=ps[0];
-      cls+=' has';inner=`${p.thumb?`<img src="${esc(p.thumb)}" alt="">`:''}<span class="n">${d}</span>${tab==='all'?`<span class="src" style="background:var(--${p.src==='ig'?'ig':'blog'})"></span>`:''}${p.reel?'<span class="rl">▶</span>':''}${ps.length>1?`<span class="more">+${ps.length-1}</span>`:''}`}
+      cls+=' has'+(p.src==='blog'&&tab!=='blog'?' bl':'');inner=`${p.thumb?`<img src="${esc(p.thumb)}" alt="">`:''}<span class="n">${d}</span>${tab==='all'?`<span class="src" style="background:var(--${p.src==='ig'?'ig':'blog'})"></span>`:''}${p.reel?'<span class="rl">▶</span>':''}${ps.length>1?`<span class="more">+${ps.length-1}</span>`:''}`}
     else{inner=d;if(pl.length)cls+=' plan'}
     const wd=(first+d-1)%7;if(!ps.length)cls+=wd===0?' sun':wd===6?' sat':'';
     if(k===todayKey)cls+=' today';
     h+=`<button class="${cls}" data-k="${k}" style="animation-delay:${d*12}ms" aria-label="${M+1}월 ${d}일${ps.length?` 업로드 ${ps.length}개`:''}${pl.length?` 계획 ${pl.length}개`:''}">${inner}</button>`;
   }
-  $('grid').innerHTML=h;
+  $('grid').innerHTML=h;$('grid').classList.toggle('sq',tab==='blog');
   const isNow=Y===now.getFullYear()&&M===now.getMonth();
   $('stats').innerHTML=`업로드 <b>${up}</b> · 올린 날 <b>${dd}</b>/${isNow?now.getDate():days}일${tab!=='blog'?` · 릴스 <b>${reels}</b>`:''}`;
   $('igmsg').innerHTML=(tab!=='blog'&&!D.ig.length)?'<div class="emptyig">인스타 게시물은 아직 연결 전이에요. 인스타 토큰을 넣으면 매일 밤 분홍 점으로 함께 채워져요.</div>':'';
