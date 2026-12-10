@@ -1,5 +1,5 @@
 """매일 블로그 RSS(+인스타 API 토큰이 있으면 인스타)를 읽어 data.json과 썸네일을 갱신한다."""
-import json, os, re, io, urllib.request, urllib.parse, xml.etree.ElementTree as ET
+import json, os, re, io, urllib.request, urllib.parse, urllib.error, xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone, timedelta
 from PIL import Image
@@ -56,7 +56,7 @@ def blog():
     return out
 
 def ig():
-    tok = os.environ.get("IG_TOKEN")
+    tok = (os.environ.get("IG_TOKEN") or "").strip()
     if not tok:
         print("IG_TOKEN 없음 - 인스타 건너뜀")
         return None
@@ -79,7 +79,11 @@ if __name__ == "__main__":
     os.makedirs(os.path.join(ROOT, "thumbs"), exist_ok=True)
     data = load()
     data["blog"] = merge(data.get("blog", []), blog())
-    g = ig()
+    try:
+        g = ig()
+    except urllib.error.HTTPError as e:
+        print("인스타 API 오류", e.code, e.read().decode("utf-8", "replace")[:500])
+        g = None
     if g is not None:
         data["ig"] = merge(data.get("ig", []), g)
     data["updated"] = datetime.now(KST).strftime("%Y-%m-%d %H:%M")
