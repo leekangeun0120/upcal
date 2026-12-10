@@ -43,7 +43,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--plan);outline-o
   <h1 id="ttl">2026년 12월</h1>
   <button class="nav" id="next" aria-label="다음 달">›</button>
 </div>
-<button class="addplan" id="addplan">+ 업로드 계획 추가</button>
 <div class="tabs" id="tabs">
   <button class="tab" data-k="all" aria-pressed="true">전체</button>
   <button class="tab" data-k="ig" aria-pressed="false"><span class="dot" style="background:var(--ig)"></span>인스타 @e76oz</button>
@@ -163,7 +162,6 @@ $('sh-form').addEventListener('submit',e=>{e.preventDefault();const v=$('sh-in')
 const close=()=>$('sheet').classList.remove('on');
 $('sh-x').onclick=close;$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if($('sheet').classList.contains('on'))return;if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
-$('addplan').onclick=()=>open(todayKey);
 $('prev').onclick=()=>{M--;if(M<0){M=11;Y--}render()};
 $('next').onclick=()=>{M++;if(M>11){M=0;Y++}render()};
 $('kinds').addEventListener('click',e=>{const b=e.target.closest('.kind');if(!b)return;kf=b.dataset.f;render()});
