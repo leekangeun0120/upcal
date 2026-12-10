@@ -133,6 +133,7 @@ function render(){
   const map=byDay(),first=new Date(Y,M,1).getDay(),days=new Date(Y,M+1,0).getDate();
   let h='',up=0,dd=0,reels=0;
   const tallWk=new Set();for(let d=1;d<=days;d++){const k=`${Y}-${pad(M+1)}-${pad(d)}`;if((map[k]||[]).some(p=>p.src==='ig'))tallWk.add(Math.floor((first+d-1)/7))}
+  if(tab==='ig')for(let w=0;w<6;w++)tallWk.add(w);
   for(let i=0;i<first;i++)h+=`<div class="c e${tallWk.has(0)?'':' sqr'}"></div>`;
   for(let d=1;d<=days;d++){
     const k=`${Y}-${pad(M+1)}-${pad(d)}`,ps=map[k]||[],pl=plans[k]||[];
